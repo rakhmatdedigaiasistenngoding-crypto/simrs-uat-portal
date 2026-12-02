@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portal Uji Coba Terpadu | SIMRS Jasmine RSJD Provinsi Lampung</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0f766e 100%);
+        }
+        .uat-hub-card {
+            background: #ffffff;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 470px;
+            box-shadow: 0 22px 48px rgba(15, 23, 42, 0.45);
+            overflow: hidden;
+        }
+        .uat-hub-header {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 22px 24px;
+            border-bottom: 4px solid #16a34a;
+        }
+        .uat-hub-header h3 {
+            margin: 0 0 4px 0;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        .uat-hub-body {
+            padding: 22px 24px 20px 24px;
+        }
+        .uat-security-note {
+            background: #eff6ff;
+            border-left: 4px solid #2563eb;
+            padding: 11px 13px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: #1e3a8a;
+            border-radius: 4px;
+            margin-bottom: 18px;
+        }
+        .uat-footer-meta {
+            text-align: center;
+            font-size: 11.5px;
+            color: #64748b;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="uat-hub-card">
+        <div class="uat-hub-header">
+            <h3><i class="fa fa-hospital-o text-success" style="color:#4ade80;"></i> Portal Uji Coba Terpadu SIMRS</h3>
+            <small style="color:#cbd5e1;">SIMRS JASMINE &bull; RSJD Provinsi Lampung</small>
+        </div>
+        <div class="uat-hub-body">
+            <div class="uat-security-note">
+                <i class="fa fa-shield"></i>
+                <strong>Keamanan &amp; Privasi Aktif:</strong> Data demo disamarkan (<code>Pasien Uji-XXXXX</code>, tanpa <code>tgl_lahir</code>). Masukkan <strong>Nama Anda (bebas)</strong> dan <strong>Kode Uji</strong> khusus dari Tim IT &mdash; <u>jangan</u> masukkan username dan password akun SIMRS Anda.
+            </div>
+
+            <form id="formHubUnlock">
+                <div class="form-group">
+                    <label>Nama Anda (Bebas)</label>
+                    <input type="text" id="hubTesterName" class="form-control" placeholder="Bebas, misal: Ana / Analis Lab" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Kode Uji</label>
+                    <div class="input-group">
+                        <input type="password" id="hubKodeInput" class="form-control" placeholder="Masukkan Kode Uji dari Tim IT (mis. LAB261201-XXXX)" required autocomplete="off" style="text-transform:uppercase;">
+                        <span class="input-group-btn">
+                            <button type="button" id="btnToggleKode" class="btn btn-default" title="Tampilkan/Sembunyikan Kode Uji">
+                                <i class="fa fa-eye"></i>
+                            </button>
+                        </span>
+                    </div>
+                </div>
+                <div id="hubAlert" class="alert alert-danger" style="display:none; padding:9px 12px; font-size:12.5px;"></div>
+                <button type="submit" id="btnHubSubmit" class="btn btn-primary btn-block" style="font-weight:700; padding:10px; font-size:14px;">
+                    <i class="fa fa-sign-in"></i> Masuk ke Portal Uji
+                </button>
+            </form>
+
+            <div class="uat-footer-meta">
+                Portal Gerbang Tunggal Lintas Bagian / Unit / Profesi<br>
+                <span id="hubLastUpdated"></span>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var $ = window.jQuery;
+    var cachedRoutes = null;
+
+    function b64ToBytes(b64) {
+        var bin = atob(b64), out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+    }
+
+    function sha256Hex(str) {
+        var bytes = new TextEncoder().encode(str);
+        return window.crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
+            return Array.prototype.map.call(new Uint8Array(buf), function (x) {
+                return ('00' + x.toString(16)).slice(-2);
+            }).join('');
+        });
+    }
+
+    function loadRoutesEnvelope() {
+        if (cachedRoutes) return Promise.resolve(cachedRoutes);
+        return fetch('data/routes.json?v=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) {
+                if (!r.ok) throw new Error('Daftar rute portal belum tersedia (HTTP ' + r.status + ').');
+                return r.json();
+            })
+            .then(function (j) {
+                cachedRoutes = j;
+                if (j.updated_at) $('#hubLastUpdated').text('Diperbarui: ' + j.updated_at);
+                return j;
+            });
+    }
+
+    loadRoutesEnvelope().catch(function () {});
+
+    $('#btnToggleKode').on('click', function () {
+        var $inp = $('#hubKodeInput');
+        $inp.attr('type', $inp.attr('type') === 'password' ? 'text' : 'password');
+        $(this).find('i').toggleClass('fa-eye fa-eye-slash');
+    });
+
+    $('#formHubUnlock').on('submit', function (e) {
+        e.preventDefault();
+        var tester = $.trim($('#hubTesterName').val()) || 'Penguji RSJ';
+        var kode = $.trim($('#hubKodeInput').val()).toUpperCase();
+        var $btn = $('#btnHubSubmit'), $al = $('#hubAlert');
+        $al.hide();
+
+        if (!kode) return;
+        if (!window.crypto || !window.crypto.subtle) {
+            $al.text('Browser tidak mendukung akses keamanan web (pastikan memakai HTTPS atau localhost).').show();
+            return;
+        }
+
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Memverifikasi Kode Uji...');
+        Promise.all([loadRoutesEnvelope(), sha256Hex(kode)]).then(function (res) {
+            var env = res[0], hashHex = res[1];
+            var entry = (env.routes || {})[hashHex];
+            if (!entry) {
+                throw new Error('NOT_FOUND');
+            }
+            var enc = new TextEncoder();
+            return window.crypto.subtle.importKey('raw', enc.encode(kode), { name: 'PBKDF2' }, false, ['deriveKey'])
+                .then(function (bk) {
+                    return window.crypto.subtle.deriveKey(
+                        { name: 'PBKDF2', salt: b64ToBytes(entry.salt), iterations: Number(env.iter || 100000), hash: 'SHA-256' },
+                        bk,
+                        { name: 'AES-GCM', length: 256 },
+                        false,
+                        ['decrypt']
+                    );
+                })
+                .then(function (aesKey) {
+                    return window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(entry.iv) }, aesKey, b64ToBytes(entry.ct));
+                })
+                .then(function (plainBuf) {
+                    return JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
+                });
+        }).then(function (routeInfo) {
+            try {
+                sessionStorage.setItem('simrs_uat_kode', kode);
+                sessionStorage.setItem('simrs_uat_tester', tester);
+                sessionStorage.setItem('simrs_uat_portal_url', window.location.href.split('#')[0]);
+            } catch (err) {}
+
+            var host = window.location.hostname;
+            var isLocal = (host === 'localhost' || host === '127.0.0.1');
+            var dest = isLocal ? (routeInfo.repo_url_local || routeInfo.repo_url_prod) : (routeInfo.repo_url_prod || routeInfo.repo_url_local);
+            $btn.html('<i class="fa fa-check"></i> Mengarahkan ke ' + (routeInfo.title || routeInfo.repo) + '...');
+            window.location.href = dest;
+        }).catch(function (err) {
+            $btn.prop('disabled', false).html('<i class="fa fa-sign-in"></i> Masuk ke Portal Uji');
+            var msg = (err && err.message === 'NOT_FOUND')
+                ? 'Kode Uji tidak ditemukan atau sudah dinonaktifkan. Mohon periksa kembali Kode Uji dari Tim IT.'
+                : 'Kode Uji tidak valid atau gagal memverifikasi akses.';
+            $al.text(msg).show();
+        });
+    });
+});
+</script>
+</body>
+</html>

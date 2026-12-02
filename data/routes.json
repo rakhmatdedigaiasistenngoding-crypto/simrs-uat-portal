@@ -1,0 +1,14 @@
+{
+    "v": 1,
+    "kdf": "PBKDF2-SHA256",
+    "iter": 100000,
+    "alg": "AES-256-GCM",
+    "updated_at": "2026-12-02 14:04:57 WIB",
+    "routes": {
+        "1c914413f2a3b2930c5ad8eaaadc0a6684745a29c2c5255a4667bd252fc7cb87": {
+            "salt": "5+dYQGMhnHSEj0QqHVjgWQ==",
+            "iv": "EE/M2rVi8Mtvj8IH",
+            "ct": "amSUIhfyZ7bnokFYnZxiRNFGvOHk33kXXIiWkGYQL0E/LmtnaCebTTjHCvVkcvsTZRg3EjZhL6f59q08Dj9Mia1m359bq4naJbingfqO7WMYk20jMi5v7R+FJ27F1L2ywkfEIjCgBis9duyb7+vLP53Mc4R3ZEQ+DWOwj5Ll3LBH8lbivaR8kJaVyiKEeGIPSP5xpjpkQoh3LVuJdm2iRSxOan9RzMQMMj0v19rZidYbgF7natFhVsRF1Y63wZQPEfi4ABR/zPC0vZI1dhWMasZ1IT/OUdY4O5Woe7D2WWzIKooTQGAkab09LeBrYOidzMd3WeRri8XEabI+u1bDkcZUvX8VpKixKXPXugusaDWVUA=="
+        }
+    }
+}

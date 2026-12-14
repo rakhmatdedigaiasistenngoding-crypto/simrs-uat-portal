@@ -217,7 +217,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var host = window.location.hostname;
             var isLocal = (host === 'localhost' || host === '127.0.0.1');
             var dest = isLocal ? (routeInfo.repo_url_local || routeInfo.repo_url_prod) : (routeInfo.repo_url_prod || routeInfo.repo_url_local);
-            $btn.html('<i class="fa fa-check"></i> Mengarahkan ke ' + (routeInfo.title || routeInfo.repo) + '...');
+            if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:|\/|$))/i.test(String(dest || ''))) {
+                throw new Error('URL tujuan modul tidak valid.');
+            }
+            $btn.empty().append('<i class="fa fa-check"></i> ').append(document.createTextNode('Mengarahkan ke ' + (routeInfo.title || routeInfo.repo) + '...'));
             window.location.href = dest;
         }).catch(function (err) {
             $btn.prop('disabled', false).html('<i class="fa fa-sign-in"></i> Masuk ke Portal Uji');

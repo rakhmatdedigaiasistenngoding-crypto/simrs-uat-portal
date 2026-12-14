@@ -122,6 +122,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    var CLOUD_UAT_RESOLVE_URL = 'https://portal-simrs-rdg.vercel.app/api/uat';
+
     function loadRoutesEnvelope() {
         if (cachedRoutes) return Promise.resolve(cachedRoutes);
         return fetch('data/routes.json?v=' + Date.now(), { cache: 'no-store' })
@@ -162,7 +164,31 @@ document.addEventListener('DOMContentLoaded', function () {
             var env = res[0], hashHex = res[1];
             var entry = (env.routes || {})[hashHex];
             if (!entry) {
-                throw new Error('NOT_FOUND');
+                return fetch(CLOUD_UAT_RESOLVE_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'resolve_session', session_code: kode })
+                }).then(function (cResp) {
+                    return cResp.json().catch(function () { return {}; }).then(function (cData) {
+                        if (cResp.ok && cData && cData.ok) {
+                            return {
+                                repo: cData.module_id,
+                                title: cData.title,
+                                repo_url_prod: cData.online_url || '',
+                                repo_url_local: cData.local_url || ''
+                            };
+                        }
+                        if (cResp.status === 403 || cResp.status === 429) {
+                            var blockedErr = new Error((cData && cData.error) || 'Akses Kode Uji ditolak oleh server jadwal.');
+                            blockedErr.isCustomMessage = true;
+                            throw blockedErr;
+                        }
+                        throw new Error('NOT_FOUND');
+                    });
+                }, function () {
+                    throw new Error('NOT_FOUND');
+                });
             }
             var enc = new TextEncoder();
             return window.crypto.subtle.importKey('raw', enc.encode(kode), { name: 'PBKDF2' }, false, ['deriveKey'])
@@ -195,9 +221,11 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.href = dest;
         }).catch(function (err) {
             $btn.prop('disabled', false).html('<i class="fa fa-sign-in"></i> Masuk ke Portal Uji');
-            var msg = (err && err.message === 'NOT_FOUND')
-                ? 'Kode Uji tidak ditemukan atau sudah dinonaktifkan. Mohon periksa kembali Kode Uji dari Tim IT.'
-                : 'Kode Uji tidak valid atau gagal memverifikasi akses.';
+            var msg = (err && err.isCustomMessage)
+                ? err.message
+                : ((err && err.message === 'NOT_FOUND')
+                    ? 'Kode Uji tidak ditemukan atau sudah dinonaktifkan. Mohon periksa kembali Kode Uji dari Tim IT.'
+                    : 'Kode Uji tidak valid atau gagal memverifikasi akses.');
             $al.text(msg).show();
         });
     });

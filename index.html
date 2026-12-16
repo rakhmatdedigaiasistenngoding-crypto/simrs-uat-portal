@@ -68,19 +68,23 @@
         </div>
         <div class="uat-hub-body">
             <div class="uat-security-note">
-                <i class="fa fa-shield"></i>
-                <strong>Keamanan &amp; Privasi Aktif:</strong> Data demo disamarkan (<code>Pasien Uji-XXXXX</code>, tanpa <code>tgl_lahir</code>). Masukkan <strong>Nama Anda (bebas)</strong> dan <strong>Kode Uji</strong> khusus dari Tim IT &mdash; <u>jangan</u> masukkan username dan password akun SIMRS Anda.
+                <i class="fa fa-info-circle text-primary"></i>
+                <strong>Panduan Masuk Pengujian (Data Simulasi):</strong> Data pasien &amp; petugas adalah data contoh (bukan data pasien asli). Masukkan <strong>Nama Anda</strong>, <strong>Unit / Ruangan Kerja</strong>, serta <strong>Kode Uji</strong> dari pesan WhatsApp Tim IT (<u>jangan</u> masukkan akun/password SIMRS Anda).
             </div>
 
             <form id="formHubUnlock">
                 <div class="form-group">
-                    <label>Nama Anda (Bebas)</label>
-                    <input type="text" id="hubTesterName" class="form-control" placeholder="Bebas, misal: Ana / Analis Lab" required autocomplete="off">
+                    <label>Nama Anda</label>
+                    <input type="text" id="hubTesterName" class="form-control" maxlength="120" placeholder="Boleh nama asli, lengkap, panggilan, atau inisial" required autocomplete="off">
                 </div>
                 <div class="form-group">
-                    <label>Kode Uji</label>
+                    <label>Unit / Ruangan Kerja</label>
+                    <input type="text" id="hubTesterUnit" class="form-control" maxlength="150" placeholder="Mis. R. Kutilang / IGD / Poliklinik / Farmasi" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Kode Uji (dari WhatsApp Tim IT)</label>
                     <div class="input-group">
-                        <input type="password" id="hubKodeInput" class="form-control" placeholder="Masukkan Kode Uji dari Tim IT (mis. LAB261201-XXXX)" required autocomplete="off" style="text-transform:uppercase;">
+                        <input type="password" id="hubKodeInput" class="form-control" placeholder="Contoh: MPP161226-XXXX atau CPP161226-XXXX" required autocomplete="off" style="text-transform:uppercase;">
                         <span class="input-group-btn">
                             <button type="button" id="btnToggleKode" class="btn btn-default" title="Tampilkan/Sembunyikan Kode Uji">
                                 <i class="fa fa-eye"></i>
@@ -149,6 +153,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('#formHubUnlock').on('submit', function (e) {
         e.preventDefault();
         var tester = $.trim($('#hubTesterName').val()) || 'Penguji RSJ';
+        var testerUnit = $.trim($('#hubTesterUnit').val()) || '';
         var kode = $.trim($('#hubKodeInput').val()).toUpperCase();
         var $btn = $('#btnHubSubmit'), $al = $('#hubAlert');
         $al.hide();
@@ -211,6 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 sessionStorage.setItem('simrs_uat_kode', kode);
                 sessionStorage.setItem('simrs_uat_tester', tester);
+                if (testerUnit) sessionStorage.setItem('simrs_uat_tester_unit', testerUnit);
                 sessionStorage.setItem('simrs_uat_portal_url', window.location.href.split('#')[0]);
             } catch (err) {}
 
